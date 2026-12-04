@@ -1,6 +1,6 @@
 ﻿namespace Phantom
 {
-    public class NoToolsAddedException : InvalidOperationException
+    internal class NoToolsAddedException : InvalidOperationException
     {
         public NoToolsAddedException() { }
         public NoToolsAddedException(string message) : base(message) { }

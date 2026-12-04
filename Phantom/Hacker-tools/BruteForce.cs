@@ -2,7 +2,7 @@
 
 namespace Phantom
 {
-    internal class BruteForce : IHydraTool
+    internal sealed class BruteForce : IHydraTool
     {
         private readonly string _character;
         private readonly int _length;
@@ -12,16 +12,24 @@ namespace Phantom
         public long NumberOfAttempts { get; }
         public BruteForce(string character, int length, string target)
         {
+            if (character == null)
+                throw new ArgumentNullException(nameof(character));
+
             if (string.IsNullOrWhiteSpace(character))
                 throw new ArgumentException(nameof(character) + " cannot be empty", nameof(character));
 
             if (length <= 0)
-                throw new ArgumentOutOfRangeException(nameof(length) + " cannot be zero or less", nameof(length));
+                throw new ArgumentOutOfRangeException(nameof(length) + " must be positive", nameof(length));
 
-            if (IsLengthTooLong(character, length))
+            if (target == null)
+                throw new ArgumentNullException(nameof(target));
+
+            long combinations = CalculateCombinations(character, length);
+
+            if (combinations >= MAX_COMBINATIONS)
                 throw new ArgumentOutOfRangeException(nameof(length) + " is too long", nameof(length));
 
-            NumberOfAttempts = character.Length ^ length;
+            NumberOfAttempts = combinations;
             _character = character;
             _length = length;
             _target = target;
@@ -29,7 +37,7 @@ namespace Phantom
 
         public CrackResult Crack()
         {
-            string? password = CrackRecursion(_length, _character, new StringBuilder(), _target);
+            string? password = CrackRecursion(_length, new StringBuilder());
 
             if (password == null)
                 return new CrackResult(false, null);
@@ -37,7 +45,7 @@ namespace Phantom
             return new CrackResult(true, password);
         }
 
-        private bool IsLengthTooLong(string character, int length)
+        private long CalculateCombinations(string character, int length)
         {
             long totalCombinations = 1;
 
@@ -45,25 +53,25 @@ namespace Phantom
             {
                 totalCombinations *= character.Length;
 
-                if (totalCombinations >= MAX_COMBINATIONS)
-                    return true;
+                if (totalCombinations > MAX_COMBINATIONS)
+                    return MAX_COMBINATIONS;
             }
 
-            return false;
+            return totalCombinations;
         }
 
-        private string? CrackRecursion(int maxLength, string character, StringBuilder current, string target)
+        private string? CrackRecursion(int maxLength, StringBuilder current)
         {
-            if (IsMatching(current, target))
+            if (IsMatching(current))
                 return current.ToString();
 
             if (current.Length < maxLength)
             {
-                foreach (char c in character)
+                foreach (char c in _character)
                 {
                     current.Append(c);
 
-                    string? password = CrackRecursion(maxLength, character, current, target);
+                    string? password = CrackRecursion(maxLength, current);
 
                     current.Length--;
 
@@ -75,13 +83,13 @@ namespace Phantom
             return null;
         }
 
-        private bool IsMatching(StringBuilder current, string target)
+        private bool IsMatching(StringBuilder current)
         {
-            if (current.Length == target.Length)
+            if (current.Length == _target.Length)
             {
                 for (int i = 0; i < current.Length; i++)
                 {
-                    if (current[i] != target[i])
+                    if (current[i] != _target[i])
                         return false;
                 }
 

@@ -1,6 +1,6 @@
 ﻿namespace Phantom
 {
-    internal class DictionaryAttack : IHydraTool
+    internal sealed class DictionaryAttack : IHydraTool
     {
         private readonly string _target;
         private readonly string _pathToFile;

@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Phantom
+﻿namespace Phantom
 {
     internal class DictionaryFileNotFoundException : FileNotFoundException
     {

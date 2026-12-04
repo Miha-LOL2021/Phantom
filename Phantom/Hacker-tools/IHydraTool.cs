@@ -4,6 +4,6 @@ namespace Phantom
     {
         CrackResult Crack();
 
-        public long NumberOfAttempts { get; }
+        long NumberOfAttempts { get; }
     }
 }
