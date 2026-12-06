@@ -67,25 +67,13 @@
                         if (newTarget != null)
                             target = newTarget;
                         break;
-
+                        
                     case "2":
-                        if (target == null)
-                        {
-                            ShowMessageAndWait("You should set a target before you can do this operation. Press 'Enter' to try again");
-                            break;
-                        }
-
-                        BruteForceMenu(target, hydra);
+                        BruteForceMenu(hydra);
                         break;
 
                     case "3":
-                        if (target == null)
-                        {
-                            ShowMessageAndWait("You should set a target before you can do this operation. Press 'Enter' to try again");
-                            break;
-                        }
-
-                        DictionaryAttackMenu(target, hydra);
+                        DictionaryAttackMenu(hydra);
                         break;
 
                     case "4":
@@ -117,7 +105,6 @@
                         {
                             ShowMessageAndWait("There are no configurations to delete. Add some first. Press 'Enter' to try again");
                         }
-
                         break;
 
                     case "5":
@@ -132,18 +119,24 @@
                         {
                             ShowMessageAndWait("There are no configurations. Add some first. Press 'Enter' to try again");
                         }
-
                         break;
 
                     case "6":
-                        Console.Clear();
-                        Console.WriteLine("Attack history:");
+                        if (hydra.AttackResultHistory.Count != 0)
+                        {
+                            Console.Clear();
+                            Console.WriteLine("Attack history:");
 
-                        foreach (CrackResult attack in hydra.AttackResultHistory)
-                            Console.WriteLine(attack + "\n");
+                            foreach (CrackResult attack in hydra.AttackResultHistory)
+                                Console.WriteLine(attack + "\n");
 
-                        Console.WriteLine("Press 'Enter' to return to the menu");
-                        Console.ReadLine();
+                            Console.WriteLine("Press 'Enter' to return to the menu");
+                            Console.ReadLine();
+                        }
+                        else
+                        {
+                            ShowMessageAndWait("Attack history is empty. Try to attack first. Press 'Enter' to try again");
+                        }
                         break;
 
                     case "7":
@@ -151,22 +144,34 @@
 
                         try
                         {
+                            if (target == null)
+                            {
+                                ShowMessageAndWait("You should set a target before you can do this operation. Press 'Enter' to try again");
+                                break;
+                            }
+
                             Console.Clear();
                             Console.WriteLine("Trying to crack the password...");
-                            result = hydra.Attack();
+                            result = hydra.Attack(target);
                         }
                         catch (NoToolsAddedException e)
                         {
                             ShowMessageAndWait(e.Message + ". Press 'Enter' to try again");
                             break;
                         }
+                        catch (LoginException e)
+                        {
+                            ShowMessageAndWait(e.Message + ". Press 'Enter' to try again");
+                            break;
+                        }
 
                         if (result.IsSuccessful)
-                            Console.WriteLine("Password found: " + result.Result);
+                            Console.WriteLine("Password found: " + result.Result + "\nPress 'Enter' to return to Hydra's menu");
                         else
-                            Console.WriteLine("Password NOT found");
+                            Console.WriteLine("Password NOT found\nPress 'Enter' to return to Hydra's menu");
 
-                        ShowMessageAndWait("Press 'Enter' to return to Hydra's menu");
+                        Console.ReadLine();
+
                         break;
 
                     case "8":
@@ -190,6 +195,7 @@
                 Console.WriteLine("Choose protocol:");
                 Console.WriteLine("1. HTTP");
                 Console.WriteLine("2. Return to the menu");
+                Console.Write("Selected option: ");
 
                 string choice = Console.ReadLine() ?? "";
 
@@ -230,6 +236,7 @@
                     if (!int.TryParse(Console.ReadLine() ?? "", out int port))
                         throw new ArgumentException(nameof(port) + " must be a number", nameof(port));
 
+                    Console.Clear();
                     Console.WriteLine("Choose:");
                     Console.WriteLine("1. Return back with saving");
                     Console.WriteLine("2. Return back without saving");
@@ -260,7 +267,7 @@
             return null;
         }
 
-        private static void DictionaryAttackMenu(ILoginer target, Hydra hydra)
+        private static void DictionaryAttackMenu(Hydra hydra)
         {
             bool shouldReturn = false;
 
@@ -290,7 +297,7 @@
 
                         try
                         {
-                            dictionaryAttack = new DictionaryAttack(target, path);
+                            dictionaryAttack = new DictionaryAttack(path);
                         }
                         catch (DictionaryFileNotFoundException e)
                         {
@@ -314,7 +321,7 @@
             }
         }
 
-        private static void BruteForceMenu(ILoginer target, Hydra hydra)
+        private static void BruteForceMenu(Hydra hydra)
         {
             bool shouldReturn = false;
 
@@ -370,7 +377,7 @@
 
                         try
                         {
-                            bruteForce = new BruteForce(character, length, target);
+                            bruteForce = new BruteForce(character, length);
                         }
                         catch (ArgumentException e)
                         {

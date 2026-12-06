@@ -6,11 +6,10 @@ namespace Phantom
     {
         private readonly string _character;
         private readonly int _length;
-        private readonly ILoginer _loginer;
         private const long MAX_COMBINATIONS = 10_000_000_000;
 
         public long NumberOfAttempts { get; }
-        public BruteForce(string character, int length, ILoginer loginer)
+        public BruteForce(string character, int length)
         {
             if (character == null)
                 throw new ArgumentNullException(nameof(character));
@@ -21,9 +20,6 @@ namespace Phantom
             if (length <= 0)
                 throw new ArgumentOutOfRangeException(nameof(length) + " must be positive", nameof(length));
 
-            if (loginer == null)
-                throw new ArgumentNullException(nameof(loginer));
-
             long combinations = CalculateCombinations(character, length);
 
             if (combinations >= MAX_COMBINATIONS)
@@ -32,12 +28,14 @@ namespace Phantom
             NumberOfAttempts = combinations;
             _character = character;
             _length = length;
-            _loginer = loginer;
         }
 
-        public CrackResult Crack()
+        public CrackResult Crack(ILoginer target)
         {
-            string? password = CrackRecursion(new StringBuilder());
+            if (target == null)
+                throw new ArgumentNullException(nameof(target));
+
+            string? password = CrackRecursion(new StringBuilder(), target);
 
             if (password == null)
                 return new CrackResult(false, null);
@@ -60,13 +58,13 @@ namespace Phantom
             return totalCombinations;
         }
 
-        private string? CrackRecursion(StringBuilder current)
+        private string? CrackRecursion(StringBuilder current, ILoginer target)
         {
             if (current.Length == _length)
             {
                 string password = current.ToString();
 
-                if (_loginer.TryToLogin(password))
+                if (target.TryToLogin(password))
                     return password;
 
                 return null;
@@ -76,7 +74,7 @@ namespace Phantom
             {
                 current.Append(c);
 
-                string? password = CrackRecursion(current);
+                string? password = CrackRecursion(current, target);
 
                 current.Length--;
 

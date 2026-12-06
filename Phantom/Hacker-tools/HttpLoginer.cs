@@ -5,6 +5,8 @@ namespace Phantom
 {
     internal sealed class HttpLoginer : ILoginer
     {
+        private const double TIMEOUT_SECONDS = 5;
+
         private readonly HttpClient _client = new HttpClient();
 
         private readonly string _username;
@@ -28,6 +30,8 @@ namespace Phantom
             _username = username;
             _host = host;
             _port = port;
+
+            _client.Timeout = TimeSpan.FromSeconds(TIMEOUT_SECONDS);
         }
 
         public bool TryToLogin(string password)
@@ -40,15 +44,25 @@ namespace Phantom
 
             Uri uri = builder.Uri;
 
-            string encodedCredentials = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{_username}:{password}"));
+            string encodedCredentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_username}:{password}"));
 
             using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, uri);
 
             request.Headers.Authorization = new AuthenticationHeaderValue("Basic", encodedCredentials);
+            try
+            {
+                using HttpResponseMessage response = _client.Send(request);
 
-            using HttpResponseMessage response = _client.Send(request);
-
-            return response.StatusCode == System.Net.HttpStatusCode.OK;
+                return response.StatusCode == System.Net.HttpStatusCode.OK;
+            }
+            catch (HttpRequestException e)
+            {
+                throw new LoginException("No answer. Maybe the parameters you entered are not right", e);
+            }
+            catch (TaskCanceledException e)
+            {
+                throw new LoginException("No answer. Maybe the parameters you entered are not right", e);
+            }
         }
 
         public override string ToString()

@@ -2,7 +2,7 @@ namespace Phantom
 {
     internal interface IHydraTool
     {
-        CrackResult Crack();
+        CrackResult Crack(ILoginer target);
 
         long NumberOfAttempts { get; }
     }
