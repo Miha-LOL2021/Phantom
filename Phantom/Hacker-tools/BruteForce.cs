@@ -6,11 +6,11 @@ namespace Phantom
     {
         private readonly string _character;
         private readonly int _length;
-        private readonly string _target;
+        private readonly ILoginer _loginer;
         private const long MAX_COMBINATIONS = 10_000_000_000;
 
         public long NumberOfAttempts { get; }
-        public BruteForce(string character, int length, string target)
+        public BruteForce(string character, int length, ILoginer loginer)
         {
             if (character == null)
                 throw new ArgumentNullException(nameof(character));
@@ -21,8 +21,8 @@ namespace Phantom
             if (length <= 0)
                 throw new ArgumentOutOfRangeException(nameof(length) + " must be positive", nameof(length));
 
-            if (target == null)
-                throw new ArgumentNullException(nameof(target));
+            if (loginer == null)
+                throw new ArgumentNullException(nameof(loginer));
 
             long combinations = CalculateCombinations(character, length);
 
@@ -32,12 +32,12 @@ namespace Phantom
             NumberOfAttempts = combinations;
             _character = character;
             _length = length;
-            _target = target;
+            _loginer = loginer;
         }
 
         public CrackResult Crack()
         {
-            string? password = CrackRecursion(_length, new StringBuilder());
+            string? password = CrackRecursion(new StringBuilder());
 
             if (password == null)
                 return new CrackResult(false, null);
@@ -60,43 +60,31 @@ namespace Phantom
             return totalCombinations;
         }
 
-        private string? CrackRecursion(int maxLength, StringBuilder current)
+        private string? CrackRecursion(StringBuilder current)
         {
-            if (IsMatching(current))
-                return current.ToString();
-
-            if (current.Length < maxLength)
+            if (current.Length == _length)
             {
-                foreach (char c in _character)
-                {
-                    current.Append(c);
+                string password = current.ToString();
 
-                    string? password = CrackRecursion(maxLength, current);
+                if (_loginer.TryToLogin(password))
+                    return password;
 
-                    current.Length--;
+                return null;
+            }
 
-                    if (password != null)
-                        return password;
-                }
+            foreach (char c in _character)
+            {
+                current.Append(c);
+
+                string? password = CrackRecursion(current);
+
+                current.Length--;
+
+                if (password != null)
+                    return password;
             }
 
             return null;
-        }
-
-        private bool IsMatching(StringBuilder current)
-        {
-            if (current.Length == _target.Length)
-            {
-                for (int i = 0; i < current.Length; i++)
-                {
-                    if (current[i] != _target[i])
-                        return false;
-                }
-
-                return true;
-            }
-
-            return false;
         }
 
         public override string ToString()

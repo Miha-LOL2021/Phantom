@@ -2,13 +2,16 @@
 {
     internal sealed class DictionaryAttack : IHydraTool
     {
-        private readonly string _target;
+        private readonly ILoginer _loginer;
         private readonly string _pathToFile;
 
         public long NumberOfAttempts { get; }
 
-        public DictionaryAttack(string target, string? pathToFile = null)
+        public DictionaryAttack(ILoginer loginer, string? pathToFile = null)
         {
+            if (loginer == null)
+                throw new ArgumentNullException(nameof(loginer));
+
             string path = "";
 
             if (string.IsNullOrWhiteSpace(pathToFile))
@@ -19,7 +22,7 @@
             if (!File.Exists(path))
                 throw new DictionaryFileNotFoundException("Dictionary file not found at path: " + path);
 
-            _target = target;
+            _loginer = loginer;
             _pathToFile = path;
             NumberOfAttempts = File.ReadLines(path).Count();
         }
@@ -27,12 +30,8 @@
         public CrackResult Crack()
         {
             foreach (string password in File.ReadLines(_pathToFile))
-            {
-                if (password == _target)
-                {
+                if (_loginer.TryToLogin(password))
                     return new CrackResult(true, password);
-                }
-            }
 
             return new CrackResult(false, null);
         }

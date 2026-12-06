@@ -3,10 +3,10 @@
     internal sealed class Hydra
     {
         private readonly List<IHydraTool> _tools = new List<IHydraTool>();
-        private readonly List<CrackResult> _attackResultHistory = new List<CrackResult>();
+        private readonly List<CrackResult> _attackHistory = new List<CrackResult>();
 
         public IReadOnlyList<IHydraTool> Tools => _tools;
-        public IReadOnlyList<CrackResult> AttackResultHistory => _attackResultHistory;
+        public IReadOnlyList<CrackResult> AttackResultHistory => _attackHistory;
 
         public void AddTool(IHydraTool tool)
         {
@@ -36,7 +36,7 @@
             {
                 result = tool.Crack();
 
-                _attackResultHistory.Add(result);
+                _attackHistory.Add(result);
 
                 if (result.IsSuccessful)
                     break;
@@ -47,7 +47,7 @@
 
         public override string ToString()
         {
-            return $"Count of tools:{_tools.Count}, Count of attempts:{_attackResultHistory.Count}";
+            return $"Count of tools:{_tools.Count}, Count of attempts:{_attackHistory.Count}";
         }
     }
 }

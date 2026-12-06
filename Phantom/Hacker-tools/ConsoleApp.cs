@@ -34,11 +34,11 @@
                 }
             }
         }
-        
+         
         private static void HydraMenu()
         {
             bool shouldReturn = false;
-            string target = "";
+            ILoginer? target = null;
 
             Hydra hydra = new Hydra();
 
@@ -48,13 +48,14 @@
                 Console.WriteLine("===Hydra===");
                 Console.WriteLine();
                 Console.WriteLine("Menu:");
-                Console.WriteLine("1. Set target");
+                Console.WriteLine("1. Set target host");
                 Console.WriteLine("2. Add Brute-force configurations");
                 Console.WriteLine("3. Add Dictionary attack configurations");
                 Console.WriteLine("4. Delete configurations");
                 Console.WriteLine("5. Show all configurations");
-                Console.WriteLine("6. Start cracking");
-                Console.WriteLine("7. Return to the main menu");
+                Console.WriteLine("6. Show attack history");
+                Console.WriteLine("7. Start cracking");
+                Console.WriteLine("8. Return to the main menu");
                 Console.Write("Selected option: ");
 
                 string choice = Console.ReadLine() ?? "";
@@ -62,13 +63,13 @@
                 switch (choice)
                 {
                     case "1":
-                        Console.Clear();
-                        Console.Write("Target: ");
-                        target = Console.ReadLine() ?? "";
+                        ILoginer? newTarget = TargetHostMenu();
+                        if (newTarget != null)
+                            target = newTarget;
                         break;
 
                     case "2":
-                        if (target == "")
+                        if (target == null)
                         {
                             ShowMessageAndWait("You should set a target before you can do this operation. Press 'Enter' to try again");
                             break;
@@ -78,7 +79,7 @@
                         break;
 
                     case "3":
-                        if (target == "")
+                        if (target == null)
                         {
                             ShowMessageAndWait("You should set a target before you can do this operation. Press 'Enter' to try again");
                             break;
@@ -135,6 +136,17 @@
                         break;
 
                     case "6":
+                        Console.Clear();
+                        Console.WriteLine("Attack history:");
+
+                        foreach (CrackResult attack in hydra.AttackResultHistory)
+                            Console.WriteLine(attack + "\n");
+
+                        Console.WriteLine("Press 'Enter' to return to the menu");
+                        Console.ReadLine();
+                        break;
+
+                    case "7":
                         CrackResult result = new CrackResult(false, null);
 
                         try
@@ -157,7 +169,7 @@
                         ShowMessageAndWait("Press 'Enter' to return to Hydra's menu");
                         break;
 
-                    case "7":
+                    case "8":
                         shouldReturn = true;
                         break;
 
@@ -168,7 +180,87 @@
             }
         }
 
-        private static void DictionaryAttackMenu(string target, Hydra hydra)
+        private static ILoginer? TargetHostMenu()
+        {
+            bool shouldReturn = false;
+
+            while (!shouldReturn)
+            {
+                Console.Clear();
+                Console.WriteLine("Choose protocol:");
+                Console.WriteLine("1. HTTP");
+                Console.WriteLine("2. Return to the menu");
+
+                string choice = Console.ReadLine() ?? "";
+
+                switch (choice)
+                {
+                    case "1":
+                        return HttpLoginerMenu();
+
+                    case "2":
+                        shouldReturn = true;
+                        break;
+
+                    default:
+                        ShowMessageAndWait("There is no such option. Press 'Enter' to try again");
+                        break;
+                }
+            }
+
+            return null;
+        }
+
+        private static HttpLoginer? HttpLoginerMenu()
+        {
+            bool shouldReturn = false;
+
+            while (!shouldReturn)
+            {
+                try
+                {
+                    Console.Clear();
+                    Console.Write("Enter username: ");
+                    string username = Console.ReadLine() ?? "";
+
+                    Console.Write("Enter host: ");
+                    string host = Console.ReadLine() ?? "";
+
+                    Console.Write("Enter port: ");
+                    if (!int.TryParse(Console.ReadLine() ?? "", out int port))
+                        throw new ArgumentException(nameof(port) + " must be a number", nameof(port));
+
+                    Console.WriteLine("Choose:");
+                    Console.WriteLine("1. Return back with saving");
+                    Console.WriteLine("2. Return back without saving");
+                    Console.Write("Selected option: ");
+
+                    string choice = Console.ReadLine() ?? "";
+
+                    switch (choice) 
+                    {
+                        case "1":
+                            return new HttpLoginer(username, host, port);
+
+                        case "2":
+                            shouldReturn = true;
+                            break;
+
+                        default:
+                            ShowMessageAndWait("There is no such option. Press 'Enter' to try again");
+                            break;
+                    }
+                }
+                catch (ArgumentException e)
+                {
+                    ShowMessageAndWait(e.Message + ". Press 'Enter' to try again");
+                }
+            }
+
+            return null;
+        }
+
+        private static void DictionaryAttackMenu(ILoginer target, Hydra hydra)
         {
             bool shouldReturn = false;
 
@@ -190,7 +282,7 @@
                 switch (choice)
                 {
                     case "1":
-                        path = DictionaryAttackPathMenu();
+                        path = DictionaryAttackPathMenu() ?? "";
                         break;
 
                     case "2":
@@ -222,7 +314,7 @@
             }
         }
 
-        private static void BruteForceMenu(string target, Hydra hydra)
+        private static void BruteForceMenu(ILoginer target, Hydra hydra)
         {
             bool shouldReturn = false;
 
@@ -246,7 +338,7 @@
                 switch (choice)
                 {
                     case "1":
-                        character = BruteForceSetCharacterMenu();
+                        character = BruteForceSetCharacterMenu() ?? "";
                         break;
 
                     case "2":
@@ -303,14 +395,17 @@
             }
         }
 
-        private static string DictionaryAttackPathMenu()
+        private static string? DictionaryAttackPathMenu()
         {
-            while (true)
+            bool shouldReturn = false;
+
+            while (!shouldReturn)
             {
                 Console.Clear();
                 Console.WriteLine("Choose:");
                 Console.WriteLine("1. Default path");
                 Console.WriteLine("2. Custom path");
+                Console.WriteLine("3. Return back");
                 Console.Write("Selected option: ");
 
                 string choice = Console.ReadLine() ?? "";
@@ -325,21 +420,30 @@
                         Console.Write("Path: ");
                         return Console.ReadLine() ?? "";
 
+                    case "3":
+                        shouldReturn = true;
+                        break;
+
                     default:
                         ShowMessageAndWait("There is no such option. Press 'Enter' to try again");
                         break;
                 }
             }
+
+            return null;
         }
 
-        private static string BruteForceSetCharacterMenu()
+        private static string? BruteForceSetCharacterMenu()
         {
-            while (true)
+            bool shouldReturn = false;
+
+            while (!shouldReturn)
             {
                 Console.Clear();
                 Console.WriteLine("Choose mode:");
                 Console.WriteLine("1. Use existing configurations");
                 Console.WriteLine("2. Use custom configurations");
+                Console.WriteLine("3. Return back");
                 Console.Write("Selected option: ");
 
                 string choice = Console.ReadLine() ?? "";
@@ -357,11 +461,17 @@
 
                         return new string(chars.ToArray());
 
+                    case "3":
+                        shouldReturn = true;
+                        break;
+
                     default:
                         ShowMessageAndWait("There is no such option. Press 'Enter' to try again");
                         break;
                 }
             }
+
+            return null;
         }
 
         private static string BruteForceUseExistingConfigurationsMenu()

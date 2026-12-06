@@ -1,0 +1,59 @@
+﻿using System.Net.Http.Headers;
+using System.Text;
+
+namespace Phantom
+{
+    internal sealed class HttpLoginer : ILoginer
+    {
+        private readonly HttpClient _client = new HttpClient();
+
+        private readonly string _username;
+        private readonly string _host;
+        private readonly int _port;
+
+        public HttpLoginer(string username, string host, int port = 80)
+        {
+            if (username == null)
+                throw new ArgumentNullException(nameof(username));
+
+            if (string.IsNullOrWhiteSpace(username))
+                throw new ArgumentException(nameof(username) + " cannot be empty", nameof(username));
+
+            if (port < 1 || port > 65535)
+                throw new ArgumentOutOfRangeException(nameof(port), nameof(port) + " must be between 1 and 65535");
+
+            if (Uri.CheckHostName(host) == UriHostNameType.Unknown)
+                throw new ArgumentException(nameof(host) + " is not valid", nameof(host));
+
+            _username = username;
+            _host = host;
+            _port = port;
+        }
+
+        public bool TryToLogin(string password)
+        {
+            UriBuilder builder = new UriBuilder();
+
+            builder.Scheme = "http";
+            builder.Host = _host;
+            builder.Port = _port;
+
+            Uri uri = builder.Uri;
+
+            string encodedCredentials = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{_username}:{password}"));
+
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, uri);
+
+            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", encodedCredentials);
+
+            using HttpResponseMessage response = _client.Send(request);
+
+            return response.StatusCode == System.Net.HttpStatusCode.OK;
+        }
+
+        public override string ToString()
+        {
+            return $"Username:{_username}, Host:{_host}, Port:{_port}";
+        }
+    }
+}
