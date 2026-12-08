@@ -150,9 +150,27 @@
                                 break;
                             }
 
+                            using CancellationTokenSource cts = new CancellationTokenSource();
+
                             Console.Clear();
-                            Console.WriteLine("Trying to crack the password...");
-                            result = hydra.Attack(target);
+                            Console.WriteLine("Trying to crack the password...\nTo stop the cracking ahead of time press 'C'");
+
+                            Task<CrackResult> attackTask = Task.Run(() => hydra.Attack(target, cts.Token));
+
+                            while (!attackTask.IsCompleted)
+                            {
+                                if (Console.KeyAvailable && Console.ReadKey(true).Key == ConsoleKey.C)
+                                    cts.Cancel();
+
+                                Thread.Sleep(50);
+                            }
+
+                            result = attackTask.GetAwaiter().GetResult();
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            ShowMessageAndWait("You stopped the cracking. Press 'Enter' to return to the menu");
+                            break;
                         }
                         catch (NoToolsAddedException e)
                         {

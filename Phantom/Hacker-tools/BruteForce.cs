@@ -30,12 +30,12 @@ namespace Phantom
             _length = length;
         }
 
-        public CrackResult Crack(ILoginer target)
+        public CrackResult Crack(ILoginer target, CancellationToken token)
         {
             if (target == null)
                 throw new ArgumentNullException(nameof(target));
 
-            string? password = CrackRecursion(new StringBuilder(), target);
+            string? password = CrackRecursion(new StringBuilder(), target, token);
 
             if (password == null)
                 return new CrackResult(false, null);
@@ -58,10 +58,12 @@ namespace Phantom
             return totalCombinations;
         }
 
-        private string? CrackRecursion(StringBuilder current, ILoginer target)
+        private string? CrackRecursion(StringBuilder current, ILoginer target, CancellationToken token)
         {
             if (current.Length == _length)
             {
+                token.ThrowIfCancellationRequested();
+
                 string password = current.ToString();
 
                 if (target.TryToLogin(password))
@@ -74,7 +76,7 @@ namespace Phantom
             {
                 current.Append(c);
 
-                string? password = CrackRecursion(current, target);
+                string? password = CrackRecursion(current, target, token);
 
                 current.Length--;
 

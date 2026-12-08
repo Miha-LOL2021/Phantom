@@ -25,8 +25,11 @@
             _tools.Remove(tool);
         }
 
-        public CrackResult Attack(ILoginer target)
+        public CrackResult Attack(ILoginer target, CancellationToken token)
         {
+            if (target == null)
+                throw new ArgumentNullException(nameof(target));
+
             if (_tools.Count == 0)
                 throw new NoToolsAddedException("Attack cannot be done without adding at least one tool");
 
@@ -34,7 +37,7 @@
 
             foreach (IHydraTool tool in _tools)
             {
-                result = tool.Crack(target);
+                result = tool.Crack(target, token);
 
                 _attackHistory.Add(result);
 

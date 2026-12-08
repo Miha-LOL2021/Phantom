@@ -22,14 +22,18 @@
             NumberOfAttempts = File.ReadLines(path).Count();
         }
 
-        public CrackResult Crack(ILoginer target)
+        public CrackResult Crack(ILoginer target, CancellationToken token)
         {
             if (target == null)
                 throw new ArgumentNullException(nameof(target));
 
             foreach (string password in File.ReadLines(_pathToFile))
+            {
+                token.ThrowIfCancellationRequested();
+
                 if (target.TryToLogin(password))
                     return new CrackResult(true, password);
+            }
 
             return new CrackResult(false, null);
         }
