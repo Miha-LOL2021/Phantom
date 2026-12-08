@@ -9,6 +9,8 @@ namespace Phantom
         private const long MAX_COMBINATIONS = 10_000_000_000;
 
         public long NumberOfAttempts { get; }
+        public string Character => _character;
+        public int Length => _length;
         public BruteForce(string character, int length)
         {
             if (character == null)

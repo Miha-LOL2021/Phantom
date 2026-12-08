@@ -40,7 +40,46 @@
             bool shouldReturn = false;
             ILoginer? target = null;
 
-            Hydra hydra = new Hydra();
+            HashSet<ILoginer> targetHistory = new HashSet<ILoginer>();
+
+            SettingsStore store = new SettingsStore();
+
+            Settings snapshot = store.Load();
+
+            Hydra hydra = new Hydra(snapshot.CrackResultConfigs);
+
+            foreach (HttpLoginerConfig loginerConfig in snapshot.HttpLoginerConfigs)
+            {
+                try
+                {
+                    targetHistory.Add(new HttpLoginer(loginerConfig.Username, loginerConfig.Host, loginerConfig.Port));
+                }
+                catch (ArgumentException)
+                {
+                }
+            }
+
+            foreach (DictionaryAttackConfig dictionaryAttackConfig in snapshot.DictionaryAttackConfigs)
+            {
+                try
+                {
+                    hydra.AddTool(new DictionaryAttack(dictionaryAttackConfig.Path));
+                }
+                catch (DictionaryFileNotFoundException)
+                {
+                }
+            }
+
+            foreach (BruteForceConfig bruteForceConfig in snapshot.BruteForceConfigs)
+            {
+                try
+                {
+                    hydra.AddTool(new BruteForce(bruteForceConfig.Character, bruteForceConfig.Length));
+                }
+                catch (ArgumentException)
+                {
+                }
+            }
 
             while (!shouldReturn)
             {
@@ -48,7 +87,7 @@
                 Console.WriteLine("===Hydra===");
                 Console.WriteLine();
                 Console.WriteLine("Menu:");
-                Console.WriteLine("1. Set target host");
+                Console.WriteLine("1. Add target host");
                 Console.WriteLine("2. Add Brute-force configurations");
                 Console.WriteLine("3. Add Dictionary attack configurations");
                 Console.WriteLine("4. Delete configurations");
@@ -65,7 +104,10 @@
                     case "1":
                         ILoginer? newTarget = TargetHostMenu();
                         if (newTarget != null)
+                        {
                             target = newTarget;
+                            targetHistory.Add(target);
+                        }
                         break;
                         
                     case "2":
@@ -193,6 +235,25 @@
                         break;
 
                     case "8":
+                        List<HttpLoginerConfig> httpConfigs = new();
+                        foreach (ILoginer loginer in targetHistory)
+                            if (loginer is HttpLoginer http)
+                                httpConfigs.Add(new HttpLoginerConfig(http.Username, http.Host, http.Port));
+
+                        List<DictionaryAttackConfig> dictionaryAttackConfig = new List<DictionaryAttackConfig>();
+                        foreach (IHydraTool tool in hydra.Tools)
+                            if (tool is DictionaryAttack dictionaryAttack)
+                                dictionaryAttackConfig.Add(new DictionaryAttackConfig(dictionaryAttack.FilePath));
+
+                        List<BruteForceConfig> bruteForceConfigs = new List<BruteForceConfig>();
+                        foreach (IHydraTool tool in hydra.Tools)
+                            if (tool is BruteForce bruteForce)
+                                bruteForceConfigs.Add(new BruteForceConfig(bruteForce.Character, bruteForce.Length));
+
+                        List<CrackResult> crackResultsConfigs = new List<CrackResult>(hydra.AttackResultHistory);
+
+                        store.Save(new Settings(httpConfigs, dictionaryAttackConfig, bruteForceConfigs, crackResultsConfigs));
+
                         shouldReturn = true;
                         break;
 

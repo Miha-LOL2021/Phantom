@@ -13,6 +13,10 @@ namespace Phantom
         private readonly string _host;
         private readonly int _port;
 
+        public string Username => _username;
+        public string Host => _host;
+        public int Port => _port;
+
         public HttpLoginer(string username, string host, int port = 80)
         {
             if (username == null)
@@ -68,6 +72,19 @@ namespace Phantom
         public override string ToString()
         {
             return $"Username:{_username}, Host:{_host}, Port:{_port}";
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return obj is HttpLoginer loginer &&
+                   _username == loginer._username &&
+                   _host == loginer._host &&
+                   _port == loginer._port;
+        }
+
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(_username, _host, _port);
         }
     }
 }

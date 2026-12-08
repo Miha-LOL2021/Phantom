@@ -3,7 +3,19 @@
     internal sealed class Hydra
     {
         private readonly List<IHydraTool> _tools = new List<IHydraTool>();
-        private readonly List<CrackResult> _attackHistory = new List<CrackResult>();
+        private readonly List<CrackResult> _attackHistory;
+
+        public Hydra(List<CrackResult> cracks)
+        {
+            if (cracks == null)
+                throw new ArgumentNullException(nameof(cracks));
+
+            foreach (CrackResult crack in cracks)
+                if (crack == null)
+                    throw new ArgumentException(nameof(cracks) + " must have a nonnullable values", nameof(cracks));
+
+            _attackHistory = cracks;
+        }
 
         public IReadOnlyList<IHydraTool> Tools => _tools;
         public IReadOnlyList<CrackResult> AttackResultHistory => _attackHistory;
@@ -32,7 +44,7 @@
 
             if (_tools.Count == 0)
                 throw new NoToolsAddedException("Attack cannot be done without adding at least one tool");
-
+            
             CrackResult result = new CrackResult(false, null);
 
             foreach (IHydraTool tool in _tools)

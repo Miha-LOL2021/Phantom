@@ -5,6 +5,7 @@
         private readonly string _pathToFile;
 
         public long NumberOfAttempts { get; }
+        public string FilePath => _pathToFile;
 
         public DictionaryAttack(string? pathToFile = null)
         {
