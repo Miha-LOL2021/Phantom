@@ -38,9 +38,9 @@
         private static void HydraMenu()
         {
             bool shouldReturn = false;
-            ILoginer? target = null;
+            ILoginer? currentTarget = null;
 
-            HashSet<ILoginer> targetHistory = new HashSet<ILoginer>();
+            List<ILoginer> targetHistory = new List<ILoginer>();
 
             SettingsStore store = new SettingsStore();
 
@@ -90,11 +90,12 @@
                 Console.WriteLine("1. Add target host");
                 Console.WriteLine("2. Add Brute-force configurations");
                 Console.WriteLine("3. Add Dictionary attack configurations");
-                Console.WriteLine("4. Delete configurations");
-                Console.WriteLine("5. Show all configurations");
-                Console.WriteLine("6. Show attack history");
-                Console.WriteLine("7. Start cracking");
-                Console.WriteLine("8. Return to the main menu");
+                Console.WriteLine("4. Choose target host");
+                Console.WriteLine("5. Delete configurations");
+                Console.WriteLine("6. Show all configurations");
+                Console.WriteLine("7. Show attack history");
+                Console.WriteLine("8. Start cracking");
+                Console.WriteLine("9. Save and return to the main menu");
                 Console.Write("Selected option: ");
 
                 string choice = Console.ReadLine() ?? "";
@@ -105,8 +106,15 @@
                         ILoginer? newTarget = TargetHostMenu();
                         if (newTarget != null)
                         {
-                            target = newTarget;
-                            targetHistory.Add(target);
+                            currentTarget = newTarget;
+
+                            if (targetHistory.Contains(currentTarget))
+                            {
+                                ShowMessageAndWait("This target already exist in the targets list");
+                                break;
+                            }
+
+                            targetHistory.Add(currentTarget);
                         }
                         break;
                         
@@ -119,9 +127,48 @@
                         break;
 
                     case "4":
+                        if (targetHistory.Count != 0)
+                        {
+                            Console.Clear();
+                            Console.WriteLine("Choose target host");
+
+                            for (int i = 0; i < targetHistory.Count; i++)
+                                Console.WriteLine($"{i + 1}. {targetHistory[i]}");
+
+                            Console.Write("Selected option: ");
+
+                            string choose = Console.ReadLine() ?? "";
+
+                            if (int.TryParse(choose, out int chooseNumber))
+                            {
+                                if (chooseNumber >= 1 && chooseNumber <= targetHistory.Count)
+                                {
+                                    currentTarget = targetHistory[chooseNumber - 1];
+
+                                    break;
+                                }
+                                else
+                                {
+                                    ShowMessageAndWait("There is no such target host. Press 'Enter' to try again");
+                                }
+                            }
+                            else
+                            {
+                                ShowMessageAndWait("Your choice must be a number. Press 'Enter' to try again");
+                            }
+                        }
+                        else
+                        {
+                            ShowMessageAndWait("There are no target host to choose. Add some first. Press 'Enter' to try again");
+                        }
+                        break;
+
+                    case "5":
                         if (hydra.Tools.Count != 0)
                         {
                             ShowConfigurations(hydra, "Choose configurations that you want to delete:");
+
+                            Console.Write("Selected option: ");
 
                             string choose = Console.ReadLine() ?? "";
 
@@ -149,11 +196,12 @@
                         }
                         break;
 
-                    case "5":
+                    case "6":
                         if (hydra.Tools.Count != 0)
                         {
                             ShowConfigurations(hydra, "All configurations:");
 
+                            Console.WriteLine();
                             Console.WriteLine("Press 'Enter' to return to the menu");
                             Console.ReadLine();
                         }
@@ -163,7 +211,7 @@
                         }
                         break;
 
-                    case "6":
+                    case "7":
                         if (hydra.AttackResultHistory.Count != 0)
                         {
                             Console.Clear();
@@ -172,6 +220,7 @@
                             foreach (CrackResult attack in hydra.AttackResultHistory)
                                 Console.WriteLine(attack + "\n");
 
+                            Console.WriteLine();
                             Console.WriteLine("Press 'Enter' to return to the menu");
                             Console.ReadLine();
                         }
@@ -181,12 +230,12 @@
                         }
                         break;
 
-                    case "7":
+                    case "8":
                         CrackResult result = new CrackResult(false, null);
 
                         try
                         {
-                            if (target == null)
+                            if (currentTarget == null)
                             {
                                 ShowMessageAndWait("You should set a target before you can do this operation. Press 'Enter' to try again");
                                 break;
@@ -197,7 +246,7 @@
                             Console.Clear();
                             Console.WriteLine("Trying to crack the password...\nTo stop the cracking ahead of time press 'C'");
 
-                            Task<CrackResult> attackTask = Task.Run(() => hydra.Attack(target, cts.Token));
+                            Task<CrackResult> attackTask = Task.Run(() => hydra.Attack(currentTarget, cts.Token));
 
                             while (!attackTask.IsCompleted)
                             {
@@ -234,7 +283,7 @@
 
                         break;
 
-                    case "8":
+                    case "9":
                         List<HttpLoginerConfig> httpConfigs = new();
                         foreach (ILoginer loginer in targetHistory)
                             if (loginer is HttpLoginer http)

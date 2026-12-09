@@ -78,13 +78,13 @@ namespace Phantom
         {
             return obj is HttpLoginer loginer &&
                    _username == loginer._username &&
-                   _host == loginer._host &&
+                   string.Equals(_host, loginer._host, StringComparison.OrdinalIgnoreCase) &&
                    _port == loginer._port;
         }
 
         public override int GetHashCode()
         {
-            return HashCode.Combine(_username, _host, _port);
+            return HashCode.Combine(_username, StringComparer.OrdinalIgnoreCase.GetHashCode(_host), _port);
         }
     }
 }

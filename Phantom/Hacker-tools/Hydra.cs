@@ -14,7 +14,7 @@
                 if (crack == null)
                     throw new ArgumentException(nameof(cracks) + " must have a nonnullable values", nameof(cracks));
 
-            _attackHistory = cracks;
+            _attackHistory = new List<CrackResult>(cracks);
         }
 
         public IReadOnlyList<IHydraTool> Tools => _tools;

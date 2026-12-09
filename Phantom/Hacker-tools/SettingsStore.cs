@@ -4,7 +4,7 @@ namespace Phantom
 {
     internal sealed class SettingsStore
     {
-        private static readonly string PathToFile = Path.Combine(AppContext.BaseDirectory, "Saves", "Settings.json");
+        private static readonly string PathToFile = Path.Combine(AppContext.BaseDirectory, "Saves", "HydraSettings.json");
 
         public void Save(Settings snapshot)
         {
