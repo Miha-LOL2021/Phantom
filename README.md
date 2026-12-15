@@ -4,29 +4,29 @@ A C# project I made to practice OOP. The idea is a collection of security tools 
 
 The whole thing is a text menu. The main menu lists the tools, and you go into one of them. At the moment that's Hydra.
 
-![Main menu](docs/1-main-menu.png)
+![Main menu](docs/main-menu.png)
 
 Hydra is named after and loosely modeled on the real login-cracker. You pick a target, add one or more attack configurations, and it tries passwords against the target until one works or it runs out. It's a learning project, so it only knows how to attack an HTTP login with Basic authentication, and I run it against my own test server on localhost, not against anything that isn't mine.
 
 The Hydra menu is where everything happens: add or choose a target, add brute-force or dictionary configurations, look at what you've set up, run the attack and see the history.
 
-![Hydra menu](docs/2-hydra-menu.png)
+![Hydra menu](docs/hydra-menu.png)
 
 A target is an HTTP login. You give it a username, a host and a port, and it logs in by sending the username and each guessed password as an HTTP Basic auth header. A password counts as correct when the server answers with 200 OK.
 
-![Add target](docs/3-add-target.png)
+![Add target](docs/add-target.png)
 
 There are two kinds of attack. Brute-force builds every combination from a set of characters up to a length you choose. You can pick the characters by flags (digits, lower case, upper case, symbols) or type your own set.
 
-![Brute-force](docs/4-brute-force.png)
+![Brute-force](docs/bruteforce-config.png)
 
 Dictionary attack just reads passwords from a file, one per line. The default file is a list of ten million common passwords that ships with the project, but you can point it at your own file.
 
-![Dictionary attack](docs/5-dictionary.png)
+![Dictionary attack](docs/dictionary-attack.png)
 
 When you start cracking, it runs each configuration in turn against the chosen target and stops as soon as one finds the password. You can press C to cancel while it's running.
 
-![Cracking](docs/6-cracking.png)
+![Cracking](docs/password-found.png)
 
 The names, hosts and passwords in the screenshots are made up and point at a local test server.
 
