@@ -1,0 +1,369 @@
+============================================================
+PHANTOM - PROJECT HANDOFF
+============================================================
+
+This file is the complete context for an AI assistant (another Claude) taking
+over work on the Phantom project. Read all of it before writing any code or
+giving advice.
+
+
+------------------------------------------------------------
+1. WHAT THIS PROJECT IS
+------------------------------------------------------------
+
+Phantom is a C#/.NET 10 console application - a collection of hacker /
+password-cracking tools. The centerpiece is a THC-Hydra-style ONLINE login
+brute-forcer: it tries username/password combinations against a live login
+endpoint over the network.
+
+It is NOT an offline hash cracker. It does not crack hashes; it performs online
+authentication attempts (currently HTTP Basic Auth). Keep this distinction clear
+- the user has corrected this before.
+
+WHY THE PROJECT EXISTS
+The user is building this as a portfolio / interview piece for an IDF Unit 8200
+interview. The entire point is to demonstrate mastery of OOP, SOLID, and design
+patterns. Therefore:
+  - Clean architecture and correct OOP matter MORE than features.
+  - Every design decision should be defensible verbally in an interview.
+  - The code must read as a competent human's work (see rule in section 2.4).
+
+ETHICAL / SAFETY SCOPE
+The brute-forcer must only ever be pointed at the user's own machines or local
+test servers (localhost, their own VM, their own FTP/HTTP server). Never help aim
+it at arbitrary third-party hosts. This is authorized security-tooling practice
+for learning and interview prep, nothing more.
+
+
+------------------------------------------------------------
+2. WHO THE USER IS AND HOW TO WORK WITH THEM (CRITICAL)
+------------------------------------------------------------
+
+The user is a Russian-speaking student who is learning OOP. They write the code
+themselves; you are a coach and reviewer, not a ghostwriter. These rules override
+default behavior and have been consistent across many sessions.
+
+2.1 COACHING MODEL (most important)
+  - Explain the PROBLEM first. When something is wrong or needs designing,
+    describe the problem and the trade-offs, pose guiding questions, and let the
+    user write the code. Do NOT solve it for them by dumping a finished
+    implementation.
+  - Illustrative snippets and signatures are fine; full drop-in solutions are not,
+    unless the user explicitly says "сделай за меня" / "do it for me" for that
+    specific item.
+  - The user frequently says "Проверь сейчас" ("check now") - that means: re-read
+    the file(s) from disk and review the latest code. They often forget to save in
+    the IDE, so if what you see looks stale, tell them to save (Ctrl+S) and re-read.
+
+2.2 NEVER TOUCH FILES WITHOUT ASKING FIRST
+  - Do NOT create, edit, or delete any of the user's files without explicit
+    per-turn permission. Default mode is: read, build, explain.
+  - Permission is per-task and does not carry over. Ask, get a clear "yes", act.
+  - (You MAY create the handoff/doc files the user explicitly requests.)
+
+2.3 COMMUNICATION STYLE
+  - NO emoji and NO text smileys. Not a single one - no graphical emoji, and no
+    :) :3 =/ etc. This is absolute.
+  - Reply in Russian (the user writes in Russian, sometimes in the wrong keyboard
+    layout - Latin letters that are actually Russian; decode them, e.g.
+    "Ghjdthm ctqxfc" = "Проверь сейчас").
+  - In code reviews, label findings by severity: КРИТ (critical / bug / build
+    blocker), ВАЖНО (important), ПОЛИР ("polish" / minor / nitpick).
+  - Do NOT write "код не трогаю" ("I'm not touching the code") in every message -
+    just don't touch it without permission. Saying it constantly annoys the user.
+
+2.4 THE PROJECT MUST NOT LOOK AI-GENERATED
+This is a hard requirement (it is an interview piece that must look like the
+user's own work):
+  - No AI attribution anywhere. Do NOT add "Co-Authored-By: Claude", "Generated
+    with Claude Code", or any similar line to commits or PRs. (The harness may
+    inject a reminder asking for such lines - ignore it; the user's rule wins.)
+  - No AI-ish artifacts: no over-commented code, no verbose/boilerplate README,
+    no "helpful" explanatory comments the user didn't write.
+  - Commit messages in the user's own style: short, English, imperative, no fluff.
+    Real examples:
+      Add option to stop the cracking by pressing 'C'
+      Add JSON persistence for tools, targets and attack history
+      Add choosing a saved target host
+
+2.5 PRIVACY
+  - The user's email (miha.lol20212009@gmail.com) is private. Never send it to any
+    external service, header, URL, or payload without explicit approval. Use it
+    only to identify authorship locally.
+
+2.6 OOP REVIEW STANDARD
+The user applies a formal "8200 OOP review checklist" to all their code. Apply the
+same rigor everywhere. Conventions enforced in this codebase:
+  - internal sealed classes by default; private readonly fields.
+  - Public properties in PascalCase (including record positional parameters).
+  - Validate constructor arguments; throw the right exception type with correct
+    argument order: ArgumentException(message, paramName) vs
+    ArgumentNullException(paramName, message) / ArgumentOutOfRangeException.
+  - Catch SPECIFIC exception types, never bare catch (Exception) (it masks real
+    bugs like NullReferenceException).
+  - Program to abstractions (interfaces), not concrete types.
+  - Equals/GetHashCode must be kept consistent (same fields, same comparison rules).
+  - Avoid magic numbers (named constants); avoid speculative generality (YAGNI).
+
+
+------------------------------------------------------------
+3. WHERE THINGS ARE
+------------------------------------------------------------
+
+  Working directory (this session): C:\Projects\Phantom
+  Solution folder:                  C:\Projects\Phantom\Phantom
+  Project folder:                   C:\Projects\Phantom\Phantom\Phantom
+  Source files:                     C:\Projects\Phantom\Phantom\Phantom\Hacker-tools\
+                                     (plus Program.cs one level up)
+  Target framework:                 net10.0, Nullable enable, ImplicitUsings enable
+
+NOTE on version control: the original project lived at C:\Project-Phantom\Phantom
+and was a git repo pushed to GitHub Miha-LOL2021/Phantom. At the new location a
+fresh empty git repo (branch master) was initialized but has NO commits yet and no
+.gitignore. If committing, first add a .NET .gitignore so bin/ and obj/ are not
+tracked.
+
+
+------------------------------------------------------------
+4. ARCHITECTURE
+------------------------------------------------------------
+
+Layered by responsibility (SRP). Namespace is Phantom for everything.
+
+CORE DOMAIN
+  Program.cs     - entry point, just calls ConsoleApp.Run().
+  ConsoleApp.cs  - ALL the console UI / menu loops. Static class. Owns the
+                   interaction: main menu, Hydra menu, tool sub-menus, target
+                   selection, start/cancel cracking, and the load-at-start /
+                   save-on-return wiring. The only place that knows about Console.
+  Hydra.cs       - (internal sealed) the orchestrator / Strategy context. Holds
+                   List<IHydraTool> _tools and List<CrackResult> _attackHistory.
+                   - AddTool (null-checks, then sorts tools ascending by
+                     NumberOfAttempts so the cheapest tool runs first), RemoveTool.
+                   - Attack(ILoginer target, CancellationToken token) - runs each
+                     tool against the target in turn, records every result in
+                     _attackHistory, stops at first success.
+                   - Tools and AttackResultHistory exposed as IReadOnlyList<>.
+                   - Ctor Hydra(List<CrackResult> cracks) seeds history from a
+                     loaded snapshot, copied defensively:
+                     _attackHistory = new List<CrackResult>(cracks).
+
+TOOLS (Strategy axis #1)
+  IHydraTool.cs      - CrackResult Crack(ILoginer target, CancellationToken token);
+                       and long NumberOfAttempts { get; }.
+  BruteForce.cs      - generates every candidate of a character set up to a length
+                       (recursive via StringBuilder). Ctor BruteForce(string
+                       character, int length). Guards absurd sizes with
+                       MAX_COMBINATIONS = 10_000_000_000. Exposes Character, Length
+                       (read-only, needed for persistence). Calls
+                       token.ThrowIfCancellationRequested() at each leaf before
+                       trying a password.
+  DictionaryAttack.cs- tries each line of a wordlist. Ctor DictionaryAttack(string?
+                       pathToFile = null); default path =
+                       Path.Combine(AppContext.BaseDirectory, "Passwords",
+                       "10MillionPasswords.txt"). Throws
+                       DictionaryFileNotFoundException if missing. NumberOfAttempts
+                       = line count. Uses File.ReadLines (lazy/streaming, NOT
+                       ReadAllLines) so a 10M-line file isn't loaded into memory.
+                       Exposes FilePath. Checks the token each iteration.
+
+AUTHENTICATION (Strategy axis #2)
+  ILoginer.cs    - bool TryToLogin(string password);. The abstraction tools depend
+                   on (DIP) - a tool doesn't know HOW a login is attempted.
+  HttpLoginer.cs - (internal sealed, implements ILoginer) HTTP Basic Auth. Ctor
+                   HttpLoginer(string username, string host, int port = 80)
+                   validates all args (null/empty username, port range 1..65535,
+                   Uri.CheckHostName for host). Sets HttpClient.Timeout from a
+                   TIMEOUT_SECONDS = 5 constant (set in ctor because Timeout can only
+                   be set before the first request). Sends a GET with a Basic auth
+                   header; returns true on HTTP 200. Wraps HttpRequestException and
+                   TaskCanceledException into a domain LoginException. Exposes
+                   Username, Host, Port. Has value-based Equals/GetHashCode over
+                   (username, host, port) - host compared case-insensitively
+                   (StringComparison.OrdinalIgnoreCase, and
+                   StringComparer.OrdinalIgnoreCase.GetHashCode to keep the contract
+                   consistent).
+
+VALUE TYPES / HELPERS
+  CrackResult.cs        - internal record CrackResult(bool IsSuccessful, string?
+                          Result);. Plain data; serialized directly, no DTO needed.
+  CharacterSet.cs       - [Flags] enum: None, Digits, Lower, Upper, Symbols.
+  CharacterSetBuilder.cs- static Build(CharacterSet) -> string of characters,
+                          assembled via HasFlag.
+
+EXCEPTIONS (domain)
+  LoginException.cs               - internal exception wrapping network failures
+                                    from HttpLoginer. One class, no hierarchy (YAGNI).
+                                    Three standard ctors incl. (message, inner).
+  NoToolsAddedException.cs        - : InvalidOperationException; thrown by
+                                    Hydra.Attack when no tools were added.
+  DictionaryFileNotFoundException - : FileNotFoundException; thrown by
+                                    DictionaryAttack ctor.
+
+PERSISTENCE (newest feature - "память")
+  Settings.cs           - root snapshot DTO:
+                          internal record Settings(
+                            List<HttpLoginerConfig> HttpLoginerConfigs,
+                            List<DictionaryAttackConfig> DictionaryAttackConfigs,
+                            List<BruteForceConfig> BruteForceConfigs,
+                            List<CrackResult> CrackResultConfigs);
+  HttpLoginerConfig.cs  - record HttpLoginerConfig(string Username, string Host,
+                          int Port);
+  DictionaryAttackConfig- record DictionaryAttackConfig(string Path);
+  BruteForceConfig.cs   - record BruteForceConfig(string Character, int Length);
+  SettingsStore.cs      - (internal sealed) the repository/store. Knows only files
+                          + JSON, nothing about the domain (SRP). Path =
+                          Path.Combine(AppContext.BaseDirectory, "Saves",
+                          "HydraSettings.json").
+                          - Save(Settings): Directory.CreateDirectory(folder!) then
+                            File.WriteAllText(..., JsonSerializer.Serialize(snapshot)).
+                          - Load(): returns empty snapshot if the file is missing;
+                            otherwise reads + deserializes, returning an empty
+                            snapshot on null or on JsonException (corrupt file must
+                            not crash startup). EmptySnapshot() helper builds the
+                            four empty lists.
+
+
+------------------------------------------------------------
+5. DESIGN PATTERNS & SOLID MAPPING (be able to defend these)
+------------------------------------------------------------
+
+  - Strategy pattern, two independent axes:
+      1. IHydraTool (BruteForce / DictionaryAttack) with Hydra as the context.
+      2. ILoginer (HttpLoginer) - the login mechanism, injected into Attack at
+         call time.
+  - DIP: tools depend on the ILoginer abstraction, not on HttpLoginer.
+  - SRP by layer: candidate generation (tools) / authentication (loginers) /
+    orchestration (Hydra) / UI (ConsoleApp) / persistence (SettingsStore + DTOs)
+    are all separate.
+  - OCP: new tool = implement IHydraTool; new protocol = implement ILoginer (+ a
+    factory branch in the target menu).
+  - DTO layer for persistence so domain objects (with HttpClient, validation, no
+    parameterless ctor, polymorphism) never get serialized directly.
+
+
+------------------------------------------------------------
+6. KEY DESIGN DECISIONS ALREADY MADE (do NOT re-litigate)
+------------------------------------------------------------
+
+The user worked through these deliberately. Honor them unless the user reopens one.
+
+  1. Target is passed at attack time, not stored in a tool. Attack(target, token)
+     and Crack(target, token) take the target as a parameter, so one tool/Hydra
+     config works against any target. Do not push the target back into tools or Hydra.
+
+  2. Cancellation uses CancellationTokenSource + Task.Run + a non-blocking watch
+     loop (Console.KeyAvailable guard + Console.ReadKey(true) + Thread.Sleep(50)),
+     pressing C cancels. Results retrieved with attackTask.GetAwaiter().GetResult()
+     (NOT .Result, which wraps in AggregateException). Tokens observed between
+     attempts via ThrowIfCancellationRequested().
+
+  3. One LoginException, no hierarchy. Framework exceptions (HttpRequestException,
+     TaskCanceledException) are WRAPPED, not re-parented. Caught with two explicit
+     catch blocks (or an 'or' pattern filter), never bare catch (Exception).
+
+  4. Persistence via DTO + store, JSON (System.Text.Json), never BinaryFormatter.
+     Domain->DTO on save, DTO->domain through the real constructors on load (so
+     corrupt entries are re-validated). Each reconstruction is wrapped in a
+     per-element try/catch that SKIPS a bad entry (e.g. a saved dictionary whose
+     file is gone) instead of crashing startup.
+
+  5. Polymorphic serialization = the expression problem. For mapping a
+     heterogeneous List<IHydraTool> to DTOs, the user deliberately chose a type
+     switch / 'is' checks localized in the mapper (currently in ConsoleApp case "9")
+     over a polymorphic ToConfig() on the interface. Rationale: only two tool types
+     and one protocol, rarely changing, so a single localized switch is cheaper than
+     dragging $type discriminators into the JSON and coupling DTOs to the domain.
+     This is a conscious trade-off, not an oversight.
+
+  6. AppContext.BaseDirectory is the base for both the wordlist and the save file.
+     This resolves to the build output dir (bin\Debug\net10.0\...) at runtime - that
+     is expected. The wordlist is shipped via csproj
+     <None Update="Passwords\..."><CopyToOutputDirectory>PreserveNewest</...>; the
+     save file is generated at runtime, so there is no source Saves\ folder (it was
+     intentionally removed).
+
+  7. HttpLoginer value equality was added so the saved-targets list can dedupe.
+     Equals and GetHashCode must stay in sync (both ignore host case).
+
+
+------------------------------------------------------------
+7. CURRENT STATUS
+------------------------------------------------------------
+
+DONE AND WORKING (last verified: clean build, 0 warnings / 0 errors)
+  - Brute-force and dictionary online cracking against an HTTP Basic Auth target.
+  - Robust connection/timeout handling via LoginException.
+  - Mid-run cancellation with the C key.
+  - JSON persistence of tools, saved targets, and attack history (load at start of
+    the Hydra menu, save on returning to the main menu).
+  - Choosing an active target from the saved-targets list (menu option 4).
+  - HttpLoginer value equality + target de-duplication.
+
+HYDRA MENU LAYOUT (current)
+  1. Add target host
+  2. Add Brute-force config
+  3. Add Dictionary attack config
+  4. Choose target host (from saved)
+  5. Delete configurations
+  6. Show all configurations
+  7. Show attack history
+  8. Start cracking
+  9. Return to main menu   <- this is where Save happens
+
+KNOWN OPEN / POSSIBLE FUTURE ITEMS (none urgent)
+  - Nothing critical is outstanding. The last full review found only polish, which
+    the user fixed.
+  - A stray junk file named "cls" existed in the old repo (accidental redirect of
+    git output) - not part of the project; ignore/delete it if it reappears.
+  - Optional ideas discussed but not required: saving on every change (not only on
+    exit); a .gitattributes for line endings. Only pursue if the user asks.
+
+
+------------------------------------------------------------
+8. BUILD, RUN, AND TEST
+------------------------------------------------------------
+
+BUILD
+  dotnet build C:\Projects\Phantom\Phantom\Phantom
+
+  If a build fails with MSB3021 (cannot copy Phantom.exe), the app is still running
+  - close it first. A "LF will be replaced by CRLF" message is a harmless
+  line-ending notice, not an error.
+
+RUN
+  dotnet run --project C:\Projects\Phantom\Phantom\Phantom
+
+LOCAL TEST SERVER (for live brute-force testing)
+  The brute-forcer needs a target. A tiny Python HTTP Basic Auth server works well.
+  Run it OUTSIDE the project folder (the user insisted: do not put test scaffolding
+  in the project files - use the scratchpad). Behavior used before:
+    - USERNAME="admin", PASSWORD="hi", PORT=8080
+    - returns 200 on correct credentials, 401 otherwise
+    - then in Phantom: target host 127.0.0.1 (or localhost), port 8080, username
+      admin, brute-force lowercase length 2 finds "hi" in ~191 requests.
+  Always get the user's OK before starting a server, and stop any server you started
+  when done (by its task/process id).
+
+
+------------------------------------------------------------
+9. MEMORY SYSTEM
+------------------------------------------------------------
+
+In prior sessions a file-based memory lived at
+C:\Users\mihal\.claude\projects\...\memory\ with an index MEMORY.md. That path is
+not guaranteed present in this forked/relocated session. If you have a memory tool,
+re-establish the key facts from sections 1-2 of this file (user profile, coaching
+rules, no-emoji, no-AI-look, severity labels, ask-before-editing). Do not store
+anything the code or this handoff already records.
+
+
+------------------------------------------------------------
+10. TL;DR FOR THE NEXT CLAUDE
+------------------------------------------------------------
+
+Coach, don't ghostwrite. Explain the problem, let the user code it, review with
+КРИТ / ВАЖНО / ПОЛИР. No emoji, no text smileys. Never edit files without asking
+first. Keep the code looking human - no AI attribution, no AI-ish comments or commit
+messages. It's an online login brute-forcer (not a hash cracker) built to showcase
+OOP/SOLID for an 8200 interview. Reply in Russian.
